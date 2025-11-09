@@ -1,0 +1,103 @@
+version: '3.8'
+services:
+  zookeeper:
+    image: confluentinc/cp-zookeeper:latest
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    ports:
+      - "2181:2181"
+
+  kafka:
+    image: confluentinc/cp-kafka:latest
+    depends_on:
+      - zookeeper
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+
+  mongodb:
+    image: mongo:latest
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+
+  jaeger:
+    image: jaegertracing/all-in-one:latest
+    ports:
+      - "16686:16686"
+      - "14250:14250"
+
+  order-service:
+    build:
+      context: ./Backend
+      dockerfile: services/order/Dockerfile
+    ports:
+      - "5001:5001"
+    environment:
+      - MONGO_URI=mongodb://mongodb:27017/ecommerce
+      - KAFKA_BROKERS=kafka:29092
+      - SERVICE_NAME=order-service
+      - JAEGER_AGENT_HOST=jaeger
+    depends_on:
+      - mongodb
+      - kafka
+      - jaeger
+
+  inventory-service:
+    build:
+      context: ./Backend
+      dockerfile: services/inventory/Dockerfile
+    ports:
+      - "5002:5002"
+    environment:
+      - MONGO_URI=mongodb://mongodb:27017/ecommerce
+      - KAFKA_BROKERS=kafka:29092
+      - SERVICE_NAME=inventory-service
+      - JAEGER_AGENT_HOST=jaeger
+    depends_on:
+      - mongodb
+      - kafka
+      - jaeger
+
+  payment-service:
+    build:
+      context: ./Backend
+      dockerfile: services/payment/Dockerfile
+    ports:
+      - "5003:5003"
+    environment:
+      - MONGO_URI=mongodb://mongodb:27017/ecommerce
+      - KAFKA_BROKERS=kafka:29092
+      - SERVICE_NAME=payment-service
+      - JAEGER_AGENT_HOST=jaeger
+    depends_on:
+      - mongodb
+      - kafka
+      - jaeger
+
+  shipping-service:
+    build:
+      context: ./Backend
+      dockerfile: services/shipping/Dockerfile
+    ports:
+      - "5004:5004"
+    environment:
+      - MONGO_URI=mongodb://mongodb:27017/ecommerce
+      - KAFKA_BROKERS=kafka:29092
+      - SERVICE_NAME=shipping-service
+      - JAEGER_AGENT_HOST=jaeger
+    depends_on:
+      - mongodb
+      - kafka
+      - jaeger
+
+volumes:
+  mongodb_data:

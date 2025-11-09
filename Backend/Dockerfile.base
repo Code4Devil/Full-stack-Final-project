@@ -1,0 +1,15 @@
+FROM node:18-alpine
+
+WORKDIR /app
+
+COPY package*.json ./
+COPY shared ./shared
+COPY services/${SERVICE_NAME} ./service
+
+RUN npm install
+
+ENV NODE_ENV=production
+
+EXPOSE ${PORT}
+
+CMD ["node", "service/index.js"]
